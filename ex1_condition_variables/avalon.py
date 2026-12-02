@@ -90,7 +90,7 @@ class Charon(Thread):
             #Ankh Morpork dock 
             self.boat.open_city_gate() # 1. Open boarding gate
             sleep(0.1) # 2. Wait 100ms outside monitor
-            self.boat.close_city_gate #3. Close gate 
+            self.boat.close_city_gate() #3. Close gate 
             sleep(0.2) # 4. Sail to Avalon (200ms)
 
             #Isle of Avalon
