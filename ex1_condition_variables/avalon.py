@@ -104,5 +104,20 @@ class Charon(Thread):
             self.boat.disembark_at_city() # 10-11. Disembark & wait until empty
         print("Charon has finished his shift. The island falls asleep") 
 
+class Sorceress(Thread):
+    def __init__(self, name, boat, island, sanctuary):
+        super().__init__(name=name)
+        self.boat = boat
+        self.island = island
+        self.sanctuary = sanctuary
 
-
+    def run(self):
+        self.boat.sorceress_board_city(self.name)
+        self.boat.sorceress_disembark_island(self.name)
+        self.island.sorceress_enter(self.name)
+        sleep(random.random() * 0.2)           # < 200 ms on the island[cite: 157]
+        self.sanctuary.ask_scale(self.name)    # Ask Nimue for a scale[cite: 157]
+        sleep(random.random() * 0.1)           # < 100 ms on the island[cite: 157]
+        self.boat.sorceress_board_island(self.name)
+        self.island.sorceress_leave(self.name)
+        self.boat.sorceress_disembark_city(self.name)
