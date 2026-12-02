@@ -104,5 +104,117 @@ class Charon(Thread):
             self.boat.disembark_at_city() # 10-11. Disembark & wait until empty
         print("Charon has finished his shift. The island falls asleep") 
 
+class Sorceress(Thread):
+    def __init__(self, idx, island, boat, sanctuary):
+        super().__init__(name=f"Sorceress {idx}")
+        self.island = island
+        self.boat = boat
+        self.sanctuary = sanctuary
+    def run(self):
+        print(f"{self.name} is at the city dock")
+        # Reserve an island spot BEFORE boarding to avoid full-boat/full-island deadlock
+        self.island.sorceress_reserve(self.name)
+        # Outbound trip to Avalon
+        self.boat.board_at_city(self.name)
+        self.boat.wait_disembark_island(self.name)
+        # Initiation ritual on Avalon
+        sleep(random.random() * 0.2) # Spend < 200 ms on island
+        self.sanctuary.sorceress_ask_scale(self.name)  # Ask Nimue for a dragon scale
+        sleep(random.random() * 0.1) # Spend < 100 ms on island
+        # Return trip to Ankh-Morpork (release island spot once aboard the boat)
+        self.boat.board_at_island(self.name)
+        self.island.sorceress_leave(self.name)
+        self.boat.wait_disembark_city(self.name)
+
+#CLI PARSING & MAIN ORCHESTRATION
+def parse_args():
+    parser = argparse.ArgumentParser(description="Graded Lab: Isle of Avalon")
+    parser.add_argument("-d",  type=int, required=True, help="Total number of dragons")
+    parser.add_argument("-mD", type=int, required=True, help="Max dragons on the island")
+    parser.add_argument("-n",  type=int, required=True, help="Total number of novices")
+    parser.add_argument("-mN", type=int, required=True, help="Max sorceresses on the island")
+    parser.add_argument("-e",  type=int, required=True, help="Initial scales held by Nimue")
+    parser.add_argument("-mE", type=int, required=True, help="Max scales in the lake")
+    parser.add_argument("-b",  type=int, required=True, help="Charon boat capacity")
+    args = parser.parse_args()
+
+    # Basic input validation
+    if args.d <= 0 or args.mD <= 0 or args.n <= 0 or args.mN <= 0 or args.mE <= 0 or args.b <= 0:
+        parser.error("Parameters -d, -mD, -n, -mN, -mE, and -b must be positive integers.")
+    if args.e < 0:
+        parser.error("Parameter -e (initial_scales) cannot be negative.")
+    return args
+def main():
+    args = parse_args()
+    dragon_visits, scales_per_fairy, fairy_deliveries = compute_work(args.n, args.d)
+
+    print("Graded Lab: Isle of Avalon")
+    print("Parameters:")
+    print(f"Maximum number of people aboard Charon's boat = {args.b}")
+    print(f"Maximum number of sorceresses on the island = {args.mN}")
+    print(f"Total number of sorceresses = {args.n}")
+    print(f"Maximum number of dragons on the island = {args.mD}")
+    print(f"Total number of dragons = {args.d}")
+    print(f"Maximum number of scales in the lake = {args.mE}")
+    print(f"Initial scales held by the Lady of the Lake = {args.e}")
+    print(f"Each dragon will enter the island {dragon_visits} times")
+    print(f"Each Fairy Queen will collect {scales_per_fairy} scales")
+
+    # 1. Instantiate the 4 monitors
+    island = Island(max_dragons=args.mD, max_sorceresses=args.mN)
+    lake = Lake(max_scales=args.mE)
+    sanctuary = Sanctuary(initial_scales=args.e)
+    boat = Boat(boat_capacity=args.b, total_novices=args.n)
+
+    # 2. Instantiate all threads
+    nimue = Nimue(sanctuary)
+    charon = Charon(boat)
+
+    dragons = [
+        Dragon(
+            DRAGON_NAMES[i] if i < len(DRAGON_NAMES) else f"Dragon {i}",
+            dragon_visits, island, lake
+        )
+        for i in range(args.d)
+    ]
+    fairies = [
+        FairyQueen(name, fairy_deliveries, lake, sanctuary)
+        for name in FAIRY_NAMES
+    ]
+    sorceresses = [
+        Sorceress(i, island, boat, sanctuary)
+        for i in range(args.n)
+    ]
+
+    # 3. Start all threads
+    nimue.start()
+    charon.start()
+    for fairy in fairies:
+        fairy.start()
+    for dragon in dragons:
+        dragon.start()
+    for sorceress in sorceresses:
+        sorceress.start()
+
+    # 4. Join all workers and Charon BEFORE closing the sanctuary for Nimue
+    for sorceress in sorceresses:
+        sorceress.join()
+    charon.join()
+    for dragon in dragons:
+        dragon.join()
+    for fairy in fairies:
+        fairy.join()
+
+    # 5. Terminate Nimue cleanly once no sorceress or fairy needs her anymore
+    sanctuary.close_sanctuary()
+    nimue.join()
+    print("End of the graded lab")
+
+
+if __name__ == "__main__":
+    main()
+
+    
+
 
 
