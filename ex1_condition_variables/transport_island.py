@@ -4,9 +4,9 @@ from threading import Condition
 class Boat:
     """Monitor for Charon's boat using only Condition Variables."""
 
-    def __init__(self, capacity, total_novices):
+    def __init__(self, boat_capacity, total_novices):
         self.cond = Condition()
-        self.capacity = capacity
+        self.boat_capacity = boat_capacity
         self.total_novices = total_novices
 
         self.passengers = 0
@@ -23,13 +23,13 @@ class Boat:
     def open_city_gate(self):
         with self.cond:
             self.state = "BOARDING_CITY"
-            print(f"[Charon] Opens city gate (passengers={self.passengers}/{self.capacity})")
+            print(f"[Charon] Opens city gate (passengers={self.passengers}/{self.boat_capacity})")
             self.cond.notify_all()
 
     def close_city_gate(self):
         with self.cond:
             self.state = "SAILING_TO_ISLAND"
-            print(f"[Charon] Closes city gate and sails to Avalon (passengers={self.passengers}/{self.capacity})")
+            print(f"[Charon] Closes city gate and sails to Avalon (passengers={self.passengers}/{self.boat_capacity})")
 
     def disembark_at_island(self):
         with self.cond:
@@ -42,13 +42,13 @@ class Boat:
     def open_island_gate(self):
         with self.cond:
             self.state = "BOARDING_ISLAND"
-            print(f"[Charon] Opens island return gate (passengers={self.passengers}/{self.capacity})")
+            print(f"[Charon] Opens island return gate (passengers={self.passengers}/{self.boat_capacity})")
             self.cond.notify_all()
 
     def close_island_gate(self):
         with self.cond:
             self.state = "SAILING_TO_CITY"
-            print(f"[Charon] Closes island gate and sails to Ankh-Morpork (passengers={self.passengers}/{self.capacity})")
+            print(f"[Charon] Closes island gate and sails to Ankh-Morpork (passengers={self.passengers}/{self.boat_capacity})")
 
     def disembark_at_city(self):
         with self.cond:
@@ -61,10 +61,10 @@ class Boat:
     # --- Methods called by Sorceresses ---
     def sorceress_board_city(self, name):
         with self.cond:
-            while self.state != "BOARDING_CITY" or self.passengers >= self.capacity:
+            while self.state != "BOARDING_CITY" or self.passengers >= self.boat_capacity:
                 self.cond.wait()
             self.passengers += 1
-            print(f"[{name}] Boards boat at Ankh-Morpork ({self.passengers}/{self.capacity})")
+            print(f"[{name}] Boards boat at Ankh-Morpork ({self.passengers}/{self.boat_capacity})")
 
     def sorceress_disembark_island(self, name):
         with self.cond:
@@ -76,10 +76,10 @@ class Boat:
 
     def sorceress_board_island(self, name):
         with self.cond:
-            while self.state != "BOARDING_ISLAND" or self.passengers >= self.capacity:
+            while self.state != "BOARDING_ISLAND" or self.passengers >= self.boat_capacity:
                 self.cond.wait()
             self.passengers += 1
-            print(f"[{name}] Boards return boat at Avalon ({self.passengers}/{self.capacity})")
+            print(f"[{name}] Boards return boat at Avalon ({self.passengers}/{self.boat_capacity})")
 
     def sorceress_disembark_city(self, name):
         with self.cond:
