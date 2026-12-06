@@ -106,7 +106,7 @@ class Boat:
         self.boat_empty_sem.acquire()
 
     #sorceress methods
-    def board_at_city(self, name):
+    def sorceress_board_city(self, name):
         #waits until the city gate is open and there is a free seat then boards.
         self.mutex.acquire()
         while not (self.city_gate_open and self.on_board < self.boat_capacity):
@@ -120,7 +120,7 @@ class Boat:
         print(f"{name} sits on the boat")
         self.mutex.release()
 
-    def wait_disembark_island(self, name):
+    def sorceress_disembark_island(self, name):
         #waits for charon to arrive at Avalon disembarks and last passenger wakes Charon
         self.disembark_island_sem.acquire()
         self.mutex.acquire()
@@ -132,7 +132,7 @@ class Boat:
             print(f"{name} gets up and disembarks she is on the Isle of Avalon")
         self.mutex.release()
 
-    def board_at_island(self, name):
+    def sorceress_board_island(self, name):
         #waits until the island return gate is open and there is a free seat then boards.
         self.mutex.acquire()
         while not (self.island_gate_open and self.on_board < self.boat_capacity):
@@ -146,7 +146,7 @@ class Boat:
         print(f"{name} sits on the boat on the island")
         self.mutex.release()
 
-    def wait_disembark_city(self, name):
+    def sorceress_disembark_city(self, name):
         #Waits for charon to return to Ankh Morporkdisembarks and last passenger wakes charon
         self.disembark_city_sem.acquire()
         self.mutex.acquire()
@@ -181,7 +181,7 @@ class Island:
         self.d_enter_sem = Semaphore(0)     # queue for reserved dragons waiting to enter
         self.s_sem = Semaphore(0)           # queue for sorceresses waiting to reserve
 
-    def allowed_sorceresses(self, num_dragons):
+    def _max_sorceresses_for(self, num_dragons):
         #0 or 1 dragon->max_sorceresses, 2 dragons-> max_sorceresses // 2, 3+ dragons-> max_sorceresses // 4
         if num_dragons<=1:
             return self.max_sorceresses
@@ -191,7 +191,7 @@ class Island:
 
     def _state_tuple(self):
         #returns:max_sorceresses, waiting_sorceresses, sorceresses_on, waiting_dragons, dragons_on.
-        current_max = self.allowed_sorceresses(
+        current_max = self._max_sorceresses_for(
             self.dragons_on_island + self.waiting_dragons
         )
         return (
