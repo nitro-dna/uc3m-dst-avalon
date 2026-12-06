@@ -1,140 +1,6 @@
 from threading import Semaphore
 
-# MONITOR 1: ISLAND enforces max_dragons_in_island and the dynamic max_sorceresses_on_island
-# cap using ONLY threading.Semaphore.
-class Island:
-    def __init__(self, max_dragons, max_sorceresses):
-        self.max_dragons = max_dragons
-        self.max_sorceresses = max_sorceresses
-
-        # shared state counters all protected by self.mutex
-        self.dragons_on_island = 0
-        self.waiting_dragons = 0        # Dragons that reserved a slot and wait to enter
-        self.sorceresses_on_island = 0  # includes sorceresses with reserved spots
-        self.waiting_sorceresses = 0
-        # wait counters tracking how many threads are sleeping on each semaphore
-        self.d_reserve_wait = 0
-        self.d_enter_wait = 0
-        self.s_wait = 0
-        # semaphores only threading.Semaphore
-        self.mutex = Semaphore(1)           # mutual exclusion for shared variables
-        self.d_reserve_sem = Semaphore(0)   # queue for dragons waiting for a slot
-        self.d_enter_sem = Semaphore(0)     # queue for reserved dragons waiting to enter
-        self.s_sem = Semaphore(0)           # queue for sorceresses waiting to reserve
-
-    def allowed_sorceresses(self, num_dragons):
-        #0 or 1 dragon->max_sorceresses, 2 dragons-> max_sorceresses // 2, 3+ dragons-> max_sorceresses // 4
-        if num_dragons<=1:
-            return self.max_sorceresses
-        if num_dragons ==2:
-            return self.max_sorceresses//2
-        return self.max_sorceresses//4
-
-    def _state_tuple(self):
-        #returns:max_sorceresses, waiting_sorceresses, sorceresses_on, waiting_dragons, dragons_on.
-        current_max = self.allowed_sorceresses(
-            self.dragons_on_island + self.waiting_dragons
-        )
-        return (
-            current_max,
-            self.waiting_sorceresses,
-            self.sorceresses_on_island,
-            self.waiting_dragons,
-            self.dragons_on_island,
-        )
-
-    def _wake_waiting_threads(self):
-        #wakes all threads currently queued on the Island's wait semaphores, must be called while holding self.mutex.
-        for _ in range(self.d_enter_wait):
-            self.d_enter_sem.release()
-        self.d_enter_wait = 0
-
-        for _ in range(self.d_reserve_wait):
-            self.d_reserve_sem.release()
-        self.d_reserve_wait = 0
-
-        for _ in range(self.s_wait):
-            self.s_sem.release()
-        self.s_wait = 0
-
-    def dragon_reserve(self, name):
-        """
-        Step 2 of Dragon lifecycle: express wish to enter Avalon.
-        Waits until (dragons_on_island + waiting_dragons < max_dragons),
-        then reserves a dragon slot (which immediately lowers the sorceress cap).
-        """
-        self.mutex.acquire()
-        print(f"Dragon {name} wants to reserve a place: {self._state_tuple()}")
-
-        while self.dragons_on_island + self.waiting_dragons >= self.max_dragons:
-            self.d_reserve_wait += 1
-            self.mutex.release()
-            self.d_reserve_sem.acquire()
-            self.mutex.acquire()
-
-        self.waiting_dragons += 1
-        print(f"Dragon {name} reserves a place to enter the island. {self._state_tuple()}")
-        self.mutex.release()
-
-    def dragon_enter(self, name):
-        """
-        Step 3 of Dragon lifecycle: actually step onto Avalon once the number
-        of sorceresses is <= allowed_sorceresses(dragons_on_island + 1).
-        """
-        self.mutex.acquire()
-        while self.sorceresses_on_island > self.allowed_sorceresses(self.dragons_on_island + 1):
-            print(f"Dragon {name} cannot enter yet. Waiting ****** {self._state_tuple()}")
-            self.d_enter_wait += 1
-            self.mutex.release()
-            self.d_enter_sem.acquire()
-            self.mutex.acquire()
-
-        self.waiting_dragons -= 1
-        self.dragons_on_island += 1
-        print(f"Dragon {name} is on the island. {self._state_tuple()}")
-        self.mutex.release()
-
-    def dragon_leave(self, name):
-        """
-        Step 7 of Dragon lifecycle: leave Avalon and wake waiting dragons & sorceresses.
-        """
-        self.mutex.acquire()
-        self.dragons_on_island -= 1
-        print(f"Dragon {name} leaves the island. {self._state_tuple()}")
-        self._wake_waiting_threads()
-        self.mutex.release()
-
-    def sorceress_reserve(self, name):
-        """
-        Sorceress reserves an island spot at the city dock BEFORE boarding Charon's boat.
-        Waits while sorceresses_on_island >= allowed_sorceresses(dragons_on + waiting_dragons).
-        """
-        self.mutex.acquire()
-        self.waiting_sorceresses += 1
-
-        while self.sorceresses_on_island >= self.allowed_sorceresses(
-            self.dragons_on_island + self.waiting_dragons
-        ):
-            self.s_wait += 1
-            self.mutex.release()
-            self.s_sem.acquire()
-            self.mutex.acquire()
-
-        self.waiting_sorceresses -= 1
-        self.sorceresses_on_island += 1
-        print(f"{name} reserves a place on the island: {self._state_tuple()}")
-        self.mutex.release()
-
-    def sorceress_leave(self, name):
-        #sorceress frees her island spot once aboard the return boat to Ankh-Morpork and wakes waiting dragons and sorceresses.
-        self.mutex.acquire()
-        self.sorceresses_on_island -= 1
-        print(f"{name} leaves the island: {self._state_tuple()}")
-        self._wake_waiting_threads()
-        self.mutex.release()
-
-
-# MONITOR 2: BOAT (Charon's Ferry)
+# MONITOR 1: BOAT (Charon's Ferry)
 # Enforces boat_capacity, timed boarding gates sleep happens in avalon.py,
 # and full-disembark barriers using ONLY threading.Semaphore.
 class Boat:
@@ -291,4 +157,137 @@ class Boat:
             self.boat_empty_sem.release()
         else:
             print(f"{name} gets up and disembarks. She is back home")
+        self.mutex.release()
+
+# MONITOR 2: ISLAND enforces max_dragons_in_island and the dynamic max_sorceresses_on_island
+# cap using ONLY threading.Semaphore.
+class Island:
+    def __init__(self, max_dragons, max_sorceresses):
+        self.max_dragons = max_dragons
+        self.max_sorceresses = max_sorceresses
+
+        # shared state counters all protected by self.mutex
+        self.dragons_on_island = 0
+        self.waiting_dragons = 0        # Dragons that reserved a slot and wait to enter
+        self.sorceresses_on_island = 0  # includes sorceresses with reserved spots
+        self.waiting_sorceresses = 0
+        # wait counters tracking how many threads are sleeping on each semaphore
+        self.d_reserve_wait = 0
+        self.d_enter_wait = 0
+        self.s_wait = 0
+        # semaphores only threading.Semaphore
+        self.mutex = Semaphore(1)           # mutual exclusion for shared variables
+        self.d_reserve_sem = Semaphore(0)   # queue for dragons waiting for a slot
+        self.d_enter_sem = Semaphore(0)     # queue for reserved dragons waiting to enter
+        self.s_sem = Semaphore(0)           # queue for sorceresses waiting to reserve
+
+    def allowed_sorceresses(self, num_dragons):
+        #0 or 1 dragon->max_sorceresses, 2 dragons-> max_sorceresses // 2, 3+ dragons-> max_sorceresses // 4
+        if num_dragons<=1:
+            return self.max_sorceresses
+        if num_dragons ==2:
+            return self.max_sorceresses//2
+        return self.max_sorceresses//4
+
+    def _state_tuple(self):
+        #returns:max_sorceresses, waiting_sorceresses, sorceresses_on, waiting_dragons, dragons_on.
+        current_max = self.allowed_sorceresses(
+            self.dragons_on_island + self.waiting_dragons
+        )
+        return (
+            current_max,
+            self.waiting_sorceresses,
+            self.sorceresses_on_island,
+            self.waiting_dragons,
+            self.dragons_on_island,
+        )
+
+    def _wake_waiting_threads(self):
+        #wakes all threads currently queued on the Island's wait semaphores, must be called while holding self.mutex.
+        for _ in range(self.d_enter_wait):
+            self.d_enter_sem.release()
+        self.d_enter_wait = 0
+
+        for _ in range(self.d_reserve_wait):
+            self.d_reserve_sem.release()
+        self.d_reserve_wait = 0
+
+        for _ in range(self.s_wait):
+            self.s_sem.release()
+        self.s_wait = 0
+
+    def dragon_reserve(self, name):
+        """
+        Step 2 of Dragon lifecycle: express wish to enter Avalon.
+        Waits until (dragons_on_island + waiting_dragons < max_dragons),
+        then reserves a dragon slot (which immediately lowers the sorceress cap).
+        """
+        self.mutex.acquire()
+        print(f"Dragon {name} wants to reserve a place: {self._state_tuple()}")
+
+        while self.dragons_on_island + self.waiting_dragons >= self.max_dragons:
+            self.d_reserve_wait += 1
+            self.mutex.release()
+            self.d_reserve_sem.acquire()
+            self.mutex.acquire()
+
+        self.waiting_dragons += 1
+        print(f"Dragon {name} reserves a place to enter the island. {self._state_tuple()}")
+        self.mutex.release()
+
+    def dragon_enter(self, name):
+        """
+        Step 3 of Dragon lifecycle: actually step onto Avalon once the number
+        of sorceresses is <= allowed_sorceresses(dragons_on_island + 1).
+        """
+        self.mutex.acquire()
+        while self.sorceresses_on_island > self.allowed_sorceresses(self.dragons_on_island + 1):
+            print(f"Dragon {name} cannot enter yet. Waiting ****** {self._state_tuple()}")
+            self.d_enter_wait += 1
+            self.mutex.release()
+            self.d_enter_sem.acquire()
+            self.mutex.acquire()
+
+        self.waiting_dragons -= 1
+        self.dragons_on_island += 1
+        print(f"Dragon {name} is on the island. {self._state_tuple()}")
+        self.mutex.release()
+
+    def dragon_leave(self, name):
+        """
+        Step 7 of Dragon lifecycle: leave Avalon and wake waiting dragons & sorceresses.
+        """
+        self.mutex.acquire()
+        self.dragons_on_island -= 1
+        print(f"Dragon {name} leaves the island. {self._state_tuple()}")
+        self._wake_waiting_threads()
+        self.mutex.release()
+
+    def sorceress_reserve(self, name):
+        """
+        Sorceress reserves an island spot at the city dock BEFORE boarding Charon's boat.
+        Waits while sorceresses_on_island >= allowed_sorceresses(dragons_on + waiting_dragons).
+        """
+        self.mutex.acquire()
+        self.waiting_sorceresses += 1
+
+        while self.sorceresses_on_island >= self.allowed_sorceresses(
+            self.dragons_on_island + self.waiting_dragons
+        ):
+            self.s_wait += 1
+            self.mutex.release()
+            self.s_sem.acquire()
+            self.mutex.acquire()
+
+        self.waiting_sorceresses -= 1
+        self.sorceresses_on_island += 1
+        print(f"{name} reserves a place on the island: {self._state_tuple()}")
+        self.mutex.release()
+
+    def sorceress_leave(self, name):
+        #sorceress frees her island spot once aboard the return boat to Ankh-Morpork and wakes waiting dragons and sorceresses.
+        self.mutex.acquire()
+        self.sorceresses_on_island -= 1
+        print(f"{name} leaves the island: {self._state_tuple()}")
+        self._wake_waiting_threads()
         self.mutex.release()
