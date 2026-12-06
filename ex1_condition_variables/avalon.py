@@ -13,7 +13,7 @@ DRAGON_NAMES = [
 FAIRY_NAMES = ["Titania", "Morgana", "Mab"]
 
 def compute_work(total_novices, total_dragons):
-    """alculates how many times each dragon enters Avalon and how many scales
+    """Calculates how many times each dragon enters Avalon and how many scales
     (in groups of 2 per delivery) each of the 3 Fairy Queens must collect.
 
     Using lcm(total_dragons, 6) guarantees:

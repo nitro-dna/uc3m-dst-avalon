@@ -149,7 +149,7 @@ class Island:
             self.cond.notify_all()
 
     # --- Methods called by Sorceresses ---
-    def sorceress_enter(self, name):
+    def sorceress_reserve(self, name):
         with self.cond:
             while self.sorceresses_in >= self._effective_sorceress_limit():
                 self.cond.wait()
