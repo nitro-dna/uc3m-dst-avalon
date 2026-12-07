@@ -115,16 +115,16 @@ class Sorceress(Thread):
         # Reserve an island spot BEFORE boarding to avoid full-boat/full-island deadlock
         self.island.sorceress_reserve(self.name)
         # Outbound trip to Avalon
-        self.boat.board_at_city(self.name)
-        self.boat.wait_disembark_island(self.name)
+        self.boat.sorceress_board_city(self.name)
+        self.boat.sorceress_disembark_island(self.name)
         # Initiation ritual on Avalon
         sleep(random.random() * 0.2) # Spend < 200 ms on island
         self.sanctuary.sorceress_ask_scale(self.name)  # Ask Nimue for a dragon scale
         sleep(random.random() * 0.1) # Spend < 100 ms on island
         # Return trip to Ankh-Morpork (release island spot once aboard the boat)
-        self.boat.board_at_island(self.name)
+        self.boat.sorceress_board_island(self.name)
         self.island.sorceress_leave(self.name)
-        self.boat.wait_disembark_city(self.name)
+        self.boat.sorceress_disembark_city(self.name)
 
 #CLI PARSING & MAIN ORCHESTRATION
 def parse_args():
