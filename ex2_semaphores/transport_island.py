@@ -240,7 +240,7 @@ class Boat:
         self.boat_empty_sem.acquire()
 
     #sorceress methods
-    def board_at_city(self, name):
+    def sorceress_board_city(self, name):
         #waits until the city gate is open and there is a free seat then boards.
         self.mutex.acquire()
         while not (self.city_gate_open and self.on_board < self.boat_capacity):
@@ -254,7 +254,7 @@ class Boat:
         print(f"{name} sits on the boat")
         self.mutex.release()
 
-    def wait_disembark_island(self, name):
+    def sorceress_disembark_island(self, name):
         #waits for charon to arrive at Avalon disembarks and last passenger wakes Charon
         self.disembark_island_sem.acquire()
         self.mutex.acquire()
@@ -266,7 +266,7 @@ class Boat:
             print(f"{name} gets up and disembarks she is on the Isle of Avalon")
         self.mutex.release()
 
-    def board_at_island(self, name):
+    def sorceress_board_island(self, name):
         #waits until the island return gate is open and there is a free seat then boards.
         self.mutex.acquire()
         while not (self.island_gate_open and self.on_board < self.boat_capacity):
@@ -280,7 +280,7 @@ class Boat:
         print(f"{name} sits on the boat on the island")
         self.mutex.release()
 
-    def wait_disembark_city(self, name):
+    def sorceress_disembark_city(self, name):
         #Waits for charon to return to Ankh Morporkdisembarks and last passenger wakes charon
         self.disembark_city_sem.acquire()
         self.mutex.acquire()
