@@ -155,7 +155,7 @@ class Island:
                 self.cond.wait()
             self.sorceresses_in += 1
             print(
-                f"[{name}] Enters Avalon "
+                f"[{name}] Reserves a place on Avalon "
                 f"(sorceresses={self.sorceresses_in}/{self._effective_sorceress_limit()}, "
                 f"dragons={self.dragons_in})"
             )

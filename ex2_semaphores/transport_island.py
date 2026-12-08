@@ -241,7 +241,7 @@ class Island:
         of sorceresses is <= allowed_sorceresses(dragons_on_island + 1).
         """
         self.mutex.acquire()
-        while self.sorceresses_on_island > self.allowed_sorceresses(self.dragons_on_island + 1):
+        while self.sorceresses_on_island > self._max_sorceresses_for(self.dragons_on_island + 1):
             print(f"Dragon {name} cannot enter yet. Waiting ****** {self._state_tuple()}")
             self.d_enter_wait += 1
             self.mutex.release()
@@ -271,7 +271,7 @@ class Island:
         self.mutex.acquire()
         self.waiting_sorceresses += 1
 
-        while self.sorceresses_on_island >= self.allowed_sorceresses(
+        while self.sorceresses_on_island >= self._max_sorceresses_for(
             self.dragons_on_island + self.waiting_dragons
         ):
             self.s_wait += 1
